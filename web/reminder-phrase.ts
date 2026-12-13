@@ -285,18 +285,22 @@ export function resolveReminder(intent: Reminder | null, nowMs: number, context:
   const date = calendarDate(day, today, nowMs, zone);
   if (anchoredToday && day && (today.getUTCFullYear() !== date.getUTCFullYear() ||
     today.getUTCMonth() !== date.getUTCMonth() || today.getUTCDate() !== date.getUTCDate())) return null;
-  if (time) date.setUTCHours(...time, intent.seconds ?? 0, intent.milliseconds ?? 0);
-  if (!Number.isFinite(date.getTime())) return null;
   // A yearless date can skip a non-leap year. Never silently turn Feb 29 into March 1.
   if (day?.kind === 'date' && day.year === undefined && !anchoredToday) {
-    for (let year = today.getUTCFullYear(); year <= today.getUTCFullYear() + 8; year++) {
+    // At 00:10 on Jan 1, Dec 31 night at 12:30 can still be ahead.
+    const current = today.getUTCFullYear();
+    for (let year = time?.[0] === 24 ? current - 1 : current; year <= current + 8; year++) {
       date.setUTCFullYear(year, day.month, day.date);
       if (date.getUTCMonth() !== day.month) continue;
+      // Apply hour 24 only after checking the named day, so the rollover survives.
+      if (time) date.setUTCHours(...time, 0, 0);
       const hit = instantOf(date.getTime(), nowMs, zone);
       if (hit !== null) return hit;
     }
     return null;
   }
+  if (time) date.setUTCHours(...time, intent.seconds ?? 0, intent.milliseconds ?? 0);
+  if (!Number.isFinite(date.getTime())) return null;
   const hit = instantOf(date.getTime(), nowMs, zone);
   if (hit !== null || day || anchoredToday) return hit;
   date.setUTCDate(date.getUTCDate() + 1);

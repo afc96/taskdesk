@@ -207,6 +207,14 @@ test('12 after tonight is the midnight that ends it, not noon', () => {
   assert.equal(parseWhen('tonight 12pm', d(2026, 11, 20, 8)), d(2026, 11, 20, 12));
 });
 
+test('midnight at the end of a named evening also rolls over without a year', () => {
+  const eve = d(2026, 12, 31, 20);
+  assert.equal(parseWhen('Dec 31 night at 12', eve), d(2027, 1, 1, 0));
+  assert.equal(suggestWhen('Dec 31 evening at 12:30', NOW)[0]?.at, d(2027, 1, 1, 0, 30));
+  assert.equal(remindAtOf('Dec 31 night at 12:30', d(2027, 1, 1, 0, 10)), d(2027, 1, 1, 0, 30));
+  assert.equal(parseWhen('Feb 29 night at 12', NOW), d(2028, 3, 1, 0));
+});
+
 test('a yearless February 29 reminder uses the next leap day', () => {
   assert.equal(parseWhen('Feb 29', d(2027, 3, 1)), d(2028, 2, 29));
   assert.equal(parseWhen('29.2. 10:30', d(2028, 2, 29, 10)), d(2028, 2, 29, 10, 30));
